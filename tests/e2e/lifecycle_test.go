@@ -2,8 +2,10 @@ package e2e_test
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"testing"
+	"time"
 )
 
 type prResp struct {
@@ -18,22 +20,25 @@ func TestLifecycle_Create_Assign_Merge_ReassignForbidden(t *testing.T) {
 	waitForHealth(t)
 
 	// Create team
-	respTeam := doPost(t, "/team/add", bytes.NewBufferString(`{
-		"team_name":"e2e-backend",
+	ts := time.Now().UnixNano()
+	teamName := fmt.Sprintf("e2e-backend-%d", ts)
+	respTeam := doPost(t, "/team/add", bytes.NewBufferString(fmt.Sprintf(`{
+		"team_name":"%s",
 		"members":[
 			{"user_id":"e2e-u1","username":"A","is_active":true},
 			{"user_id":"e2e-u2","username":"B","is_active":true},
 			{"user_id":"e2e-u3","username":"C","is_active":false}
 		]
-	}`), http.StatusCreated)
+	}`, teamName)), http.StatusCreated)
 	defer func() { _ = respTeam.Body.Close() }()
 
 	// Create PR -> auto-assign up to 2 reviewers (only e2e-u2 active)
-	r := doPost(t, "/pullRequest/create", bytes.NewBufferString(`{
-		"pull_request_id":"e2e-pr-1",
+	prID := fmt.Sprintf("e2e-pr-1-%d", ts)
+	r := doPost(t, "/pullRequest/create", bytes.NewBufferString(fmt.Sprintf(`{
+		"pull_request_id":"%s",
 		"pull_request_name":"E2E",
 		"author_id":"e2e-u1"
-	}`), http.StatusCreated)
+	}`, prID)), http.StatusCreated)
 	defer func() { _ = r.Body.Close() }()
 	pr := decodeJSON[prResp](t, r)
 	if pr.PR.Status != "OPEN" {
@@ -44,15 +49,15 @@ func TestLifecycle_Create_Assign_Merge_ReassignForbidden(t *testing.T) {
 	}
 
 	// Merge (idempotent)
-	resp1 := doPost(t, "/pullRequest/merge", bytes.NewBufferString(`{"pull_request_id":"e2e-pr-1"}`), http.StatusOK)
+	resp1 := doPost(t, "/pullRequest/merge", bytes.NewBufferString(fmt.Sprintf(`{"pull_request_id":"%s"}`, prID)), http.StatusOK)
 	defer func() { _ = resp1.Body.Close() }()
-	resp2 := doPost(t, "/pullRequest/merge", bytes.NewBufferString(`{"pull_request_id":"e2e-pr-1"}`), http.StatusOK)
+	resp2 := doPost(t, "/pullRequest/merge", bytes.NewBufferString(fmt.Sprintf(`{"pull_request_id":"%s"}`, prID)), http.StatusOK)
 	defer func() { _ = resp2.Body.Close() }()
 
 	// Reassign must be forbidden on MERGED
-	resp := doPost(t, "/pullRequest/reassign", bytes.NewBufferString(`{
-		"pull_request_id":"e2e-pr-1","old_user_id":"e2e-u2"
-	}`), http.StatusConflict)
+	resp := doPost(t, "/pullRequest/reassign", bytes.NewBufferString(fmt.Sprintf(`{
+		"pull_request_id":"%s","old_user_id":"e2e-u2"
+	}`, prID)), http.StatusConflict)
 	defer func() { _ = resp.Body.Close() }()
 }
 
