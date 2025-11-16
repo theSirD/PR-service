@@ -22,6 +22,7 @@ func TestHappyPath_Create_Merge_Reassign(t *testing.T) {
 	if err != nil || res.StatusCode != http.StatusCreated {
 		t.Fatalf("team/add failed: %v code=%d", err, res.StatusCode)
 	}
+	defer func() { _ = res.Body.Close() }()
 
 	// create PR
 	prCreate := `{"pull_request_id":"pr-100","pull_request_name":"Test","author_id":"u1"}`
@@ -29,6 +30,7 @@ func TestHappyPath_Create_Merge_Reassign(t *testing.T) {
 	if err != nil || res.StatusCode != http.StatusCreated {
 		t.Fatalf("pr create failed: %v code=%d", err, res.StatusCode)
 	}
+	defer func() { _ = res.Body.Close() }()
 
 	// merge idempotent
 	prMerge := `{"pull_request_id":"pr-100"}`
@@ -36,10 +38,12 @@ func TestHappyPath_Create_Merge_Reassign(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("merge failed: code=%d", res.StatusCode)
 	}
+	defer func() { _ = res.Body.Close() }()
 	res, _ = http.Post(srv.URL+"/pullRequest/merge", "application/json", stringReader(prMerge))
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("merge idempotent failed: code=%d", res.StatusCode)
 	}
+	defer func() { _ = res.Body.Close() }()
 
 	// reassign after merge -> 409
 	reassign := `{"pull_request_id":"pr-100","old_user_id":"u2"}`
@@ -47,6 +51,7 @@ func TestHappyPath_Create_Merge_Reassign(t *testing.T) {
 	if res.StatusCode != http.StatusConflict {
 		t.Fatalf("reassign on merged should be 409, got %d", res.StatusCode)
 	}
+	defer func() { _ = res.Body.Close() }()
 }
 
 

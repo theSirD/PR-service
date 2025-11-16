@@ -20,7 +20,7 @@ function upsertTeam(teamName, members) {
     team_name: teamName,
     members,
   }), { headers: { 'Content-Type': 'application/json' } });
-  check(res, { 'team add 201': r => r.status === 201 });
+  check(res, { 'team add 2xx': r => r.status >= 200 && r.status < 300 });
 }
 
 function createPR(prId, authorId, name) {
@@ -38,19 +38,21 @@ export function setup() {
   for (let i = 0; i < 10; i++) {
     members.push({ user_id: `bd-u${i}`, username: `User_${i}`, is_active: true });
   }
-  upsertTeam('bd-backend', members);
+  const ts = Date.now();
+  const teamName = `bd-backend-${ts}`;
+  upsertTeam(teamName, members);
   // создать 8 открытых PR от bd-u0, чтобы были ревьюверы из этой команды
   for (let i = 0; i < 8; i++) {
-    createPR(`bd-pr-${i}`, 'bd-u0', `Bulk PR ${i}`);
+    createPR(`bd-pr-${ts}-${i}`, 'bd-u0', `Bulk PR ${i}`);
   }
-  return {};
+  return { teamName };
 }
 
-export default function () {
+export default function (data) {
   // измеряем POST /team/deactivateMembers
   const start = Date.now();
   const res = http.post(`${BASE_URL}/team/deactivateMembers`,
-    JSON.stringify({ team_name: 'bd-backend' }),
+    JSON.stringify({ team_name: data.teamName }),
     { headers: { 'Content-Type': 'application/json' } });
   const dur = Date.now() - start;
   deactivateLatency.add(dur);

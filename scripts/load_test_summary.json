@@ -1,6 +1,6 @@
 {
-  "rps": 5.089,
-  "latency_p95_ms": 15.45,
+  "rps": 5.012,
+  "latency_p95_ms": 13.43,
   "system_success_rate": 1,
   "thresholds": {
     "latency_p95_ms_lt_300": true,

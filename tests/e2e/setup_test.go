@@ -22,11 +22,11 @@ func waitForHealth(t *testing.T) {
 	for {
 		resp, err := http.Get(baseURL + "/health")
 		if err == nil && resp.StatusCode == http.StatusOK {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return
 		}
 		if resp != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("health not ready: %v", err)
@@ -37,7 +37,7 @@ func waitForHealth(t *testing.T) {
 
 func doPost(t *testing.T, path string, body io.Reader, want int) *http.Response {
 	t.Helper()
-	resp, err := http.Post(baseURL+path, "application/json", body)
+	resp, err := http.Post(baseURL+path, "application/json", body) //nolint:gosec
 	if err != nil {
 		t.Fatalf("POST %s err: %v", path, err)
 	}
@@ -49,23 +49,9 @@ func doPost(t *testing.T, path string, body io.Reader, want int) *http.Response 
 	return resp
 }
 
-func doGet(t *testing.T, path string, want int) *http.Response {
-	t.Helper()
-	resp, err := http.Get(baseURL + path)
-	if err != nil {
-		t.Fatalf("GET %s err: %v", path, err)
-	}
-	if resp.StatusCode != want {
-		b, _ := io.ReadAll(resp.Body)
-		_ = resp.Body.Close()
-		t.Fatalf("GET %s status=%d want=%d body=%s", path, resp.StatusCode, want, string(b))
-	}
-	return resp
-}
-
 func decodeJSON[T any](t *testing.T, r *http.Response) T {
 	t.Helper()
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	var out T
 	if err := json.NewDecoder(r.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)

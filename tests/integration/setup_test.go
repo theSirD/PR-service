@@ -80,7 +80,7 @@ func runMigrations(t *testing.T, dsn string) {
 	if err != nil {
 		t.Fatalf("migrate new: %v", err)
 	}
-	defer m.Close()
+	defer func() { _, _ = m.Close() }()
 	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
 		t.Fatalf("migrate up: %v", err)
 	}
@@ -122,11 +122,11 @@ func stringReader(s string) *os.File {
 
 func mustPost(t *testing.T, url, body string, want int) {
 	t.Helper()
-	res, err := http.Post(url, "application/json", stringReader(body))
+	res, err := http.Post(url, "application/json", stringReader(body)) //nolint:gosec
 	if err != nil {
 		t.Fatalf("post %s err: %v", url, err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != want {
 		b, _ := io.ReadAll(res.Body)
 		t.Fatalf("post %s status=%d want=%d body=%s", url, res.StatusCode, want, string(b))
@@ -135,11 +135,11 @@ func mustPost(t *testing.T, url, body string, want int) {
 
 func mustPostJSON[T any](t *testing.T, url, body string, want int) T {
 	t.Helper()
-	res, err := http.Post(url, "application/json", stringReader(body))
+	res, err := http.Post(url, "application/json", stringReader(body)) //nolint:gosec
 	if err != nil {
 		t.Fatalf("post %s err: %v", url, err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != want {
 		b, _ := io.ReadAll(res.Body)
 		t.Fatalf("post %s status=%d want=%d body=%s", url, res.StatusCode, want, string(b))
@@ -153,11 +153,11 @@ func mustPostJSON[T any](t *testing.T, url, body string, want int) T {
 
 func mustGetJSON[T any](t *testing.T, url string, want int) T {
 	t.Helper()
-	res, err := http.Get(url)
+	res, err := http.Get(url) //nolint:gosec
 	if err != nil {
 		t.Fatalf("get %s err: %v", url, err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != want {
 		b, _ := io.ReadAll(res.Body)
 		t.Fatalf("get %s status=%d want=%d body=%s", url, res.StatusCode, want, string(b))

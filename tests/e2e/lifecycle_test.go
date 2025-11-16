@@ -18,14 +18,15 @@ func TestLifecycle_Create_Assign_Merge_ReassignForbidden(t *testing.T) {
 	waitForHealth(t)
 
 	// Create team
-	doPost(t, "/team/add", bytes.NewBufferString(`{
+	respTeam := doPost(t, "/team/add", bytes.NewBufferString(`{
 		"team_name":"e2e-backend",
 		"members":[
 			{"user_id":"e2e-u1","username":"A","is_active":true},
 			{"user_id":"e2e-u2","username":"B","is_active":true},
 			{"user_id":"e2e-u3","username":"C","is_active":false}
 		]
-	}`), http.StatusCreated).Body.Close()
+	}`), http.StatusCreated)
+	defer func() { _ = respTeam.Body.Close() }()
 
 	// Create PR -> auto-assign up to 2 reviewers (only e2e-u2 active)
 	r := doPost(t, "/pullRequest/create", bytes.NewBufferString(`{
@@ -33,6 +34,7 @@ func TestLifecycle_Create_Assign_Merge_ReassignForbidden(t *testing.T) {
 		"pull_request_name":"E2E",
 		"author_id":"e2e-u1"
 	}`), http.StatusCreated)
+	defer func() { _ = r.Body.Close() }()
 	pr := decodeJSON[prResp](t, r)
 	if pr.PR.Status != "OPEN" {
 		t.Fatalf("expected OPEN, got %s", pr.PR.Status)
@@ -42,14 +44,16 @@ func TestLifecycle_Create_Assign_Merge_ReassignForbidden(t *testing.T) {
 	}
 
 	// Merge (idempotent)
-	doPost(t, "/pullRequest/merge", bytes.NewBufferString(`{"pull_request_id":"e2e-pr-1"}`), http.StatusOK).Body.Close()
-	doPost(t, "/pullRequest/merge", bytes.NewBufferString(`{"pull_request_id":"e2e-pr-1"}`), http.StatusOK).Body.Close()
+	resp1 := doPost(t, "/pullRequest/merge", bytes.NewBufferString(`{"pull_request_id":"e2e-pr-1"}`), http.StatusOK)
+	defer func() { _ = resp1.Body.Close() }()
+	resp2 := doPost(t, "/pullRequest/merge", bytes.NewBufferString(`{"pull_request_id":"e2e-pr-1"}`), http.StatusOK)
+	defer func() { _ = resp2.Body.Close() }()
 
 	// Reassign must be forbidden on MERGED
 	resp := doPost(t, "/pullRequest/reassign", bytes.NewBufferString(`{
 		"pull_request_id":"e2e-pr-1","old_user_id":"e2e-u2"
 	}`), http.StatusConflict)
-	resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 }
 
 
