@@ -6,6 +6,7 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+// TeamRepository provides team-scoped read/write operations and team-based user queries.
 type TeamRepository interface {
 	// CreateTeam inserts a new team by its unique name.
 	CreateTeam(ctx context.Context, teamName string) error

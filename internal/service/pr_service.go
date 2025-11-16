@@ -10,9 +10,13 @@ import (
 	"avito_test/internal/repository"
 )
 
+// PRService implements the PR lifecycle: create, idempotent merge, and reviewer reassign.
 type PRService interface {
+	// Create creates a new PR in OPEN status and auto-assigns up to two active reviewers from author's team.
 	Create(ctx context.Context, id, name, authorID string) (domain.PullRequest, error)
+	// Merge marks PR as MERGED (idempotent); returns the latest state.
 	Merge(ctx context.Context, id string) (domain.PullRequest, error)
+	// Reassign replaces a specific reviewer with a random active member from that reviewer's team; returns PR and new reviewer ID.
 	Reassign(ctx context.Context, id, oldUserID string) (domain.PullRequest, string, error)
 }
 

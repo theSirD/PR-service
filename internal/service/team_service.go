@@ -9,8 +9,11 @@ import (
 	"avito_test/internal/repository"
 )
 
+// TeamService encapsulates team creation and retrieval use cases.
 type TeamService interface {
+	// CreateTeam creates a team and upserts provided members; returns the created team with members.
 	CreateTeam(ctx context.Context, team domain.Team) (domain.Team, error)
+	// GetTeam loads team by name with its members; returns ErrNotFound if team does not exist.
 	GetTeam(ctx context.Context, teamName string) (domain.Team, error)
 }
 

@@ -6,8 +6,11 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+// StatsRepository exposes aggregate read-only queries for statistics endpoints.
 type StatsRepository interface {
+	// UserStats returns counts of PRs authored by user and PRs where user is assigned as reviewer.
 	UserStats(ctx context.Context, userID string) (authored int64, assigned int64, err error)
+	// Overview returns aggregate counts across the system: teams, users, PRs, reviewer assignments.
 	Overview(ctx context.Context) (teams, users, prs, assignments int64, err error)
 }
 

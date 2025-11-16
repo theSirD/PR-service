@@ -7,10 +7,13 @@ import (
 	"avito_test/internal/repository"
 )
 
+// UserService handles user activation and reviewer-related queries and operations.
 type UserService interface {
+	// SetActive toggles user's active flag and returns the updated user.
 	SetActive(ctx context.Context, userID string, isActive bool) (domain.User, error)
+	// GetUserReviews lists PRs where the user is assigned as a reviewer (short view).
 	GetUserReviews(ctx context.Context, userID string) ([]domain.PullRequest, error)
-
+	// BulkDeactivate deactivates all active members of a team and safely reassigns open PRs; returns number of reassigned reviewers.
 	BulkDeactivate(ctx context.Context, teamName string) (int, error)
 }
 

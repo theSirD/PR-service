@@ -8,6 +8,7 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+// PRRepository exposes persistence operations for pull requests and reviewer assignments.
 type PRRepository interface {
 	// Exists checks if PR with given id exists.
 	Exists(ctx context.Context, id string) (bool, error)
