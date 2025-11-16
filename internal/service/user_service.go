@@ -74,7 +74,7 @@ func (s *userService) BulkDeactivate(ctx context.Context, teamName string) (int,
 		if err != nil {
 			continue
 		}
-		current, err := s.repos.PRs.GetAssignedReviewers(ctx, prID)
+		current, err := s.repos.PRs.ListReviewerIDs(ctx, prID)
 		if err != nil {
 			continue
 		}
