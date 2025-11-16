@@ -1,0 +1,18 @@
+run:
+  timeout: 3m
+linters:
+  enable:
+    - gofmt
+    - goimports
+    - govet
+    - errcheck
+    - staticcheck
+    - gosec
+    - revive
+    - cyclop
+    - bodyclose
+    - dupl
+issues:
+  exclude-use-default: false
+
+
