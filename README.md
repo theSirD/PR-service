@@ -1,16 +1,64 @@
 PR Reviewer Assignment Service
+==============================
 
-How to run:
-- docker-compose up --build
-- Service: http://localhost:8080
+Назначение ревьюверов на PR + управление командами/пользователями. Взаимодействие через HTTP API (см. openapi.yaml).
 
-Make:
-- make build | run | test | docker-up | docker-down | migrate-up | migrate-down
+Запуск
+------
+- Docker (продовый путь):
+  - docker compose up -d --build
+  - сервис: http://localhost:8080
+- Локально (Go):
+  - make run (понадобится локальная БД, см. переменные окружения)
 
-Env:
-- DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, PORT
+Makefile
+--------
+- build, run, test, lint
+- docker-up, docker-down
+- migrate-up, migrate-down
+- integration — интеграционные тесты (testcontainers)
+- e2e — e2e набор (docker-compose)
+- k6-load — общий нагрузочный сценарий
+- k6-bulk — замер производительности массовой деактивации пользователей
 
-OpenAPI:
-- See openapi.yaml
 
+Схема БД и миграции
+-------------------
+- PostgreSQL
+- Миграции в каталоге migrations (golang-migrate)
+- docker compose запускает сервис `migrate` перед `api`
+
+Архитектура
+-----------
+- internal/domain — доменные сущности (без json/db тегов)
+- internal/repository — sqlx-репозитории (pgx stdlib драйвер)
+- internal/service — бизнес-логика 
+- internal/handler (+ dto) — HTTP-обработчики и DTO, маппинг ошибок в формат OpenAPI
+- cmd/api — сборка и запуск HTTP-сервера (chi), graceful shutdown
+
+Эндпоинты (смотри openapi.yaml)
+-------------------------------
+- POST /team/add
+- GET /team/get
+- POST /users/setIsActive
+- GET /users/getReview
+- POST /pullRequest/create
+- POST /pullRequest/merge
+- POST /pullRequest/reassign
+- [BONUS] POST /team/deactivateMembers — массовая деактивация + безопасная переназначаемость открытых PR
+- [BONUS] GET /stats/user, GET /stats/overview
+
+Тестирование
+------------
+- Интеграционные тесты (in-process, testcontainers)
+  - Запуск: `make integration`.
+  - Что делают: поднимают Postgres, применяют миграции, стартуют chi-сервер в памяти (httptest), шлют HTTP.
+  - Покрытие правил: автоназначение 0/1/2; create → merge (идемп.) → запрет reassign; reassign (успех/NOT_ASSIGNED/NO_CANDIDATE/PR_MERGED); users/getReview; setIsActive.
+- E2E тесты (docker-compose)
+  - Запуск: `make e2e` (up → `go test ./tests/e2e` → down).
+  - Сценарии: жизненный цикл PR и reassign; случайность детерминизирована временной деактивацией.
+- Нагрузочные тесты (k6)
+  - `make k6-load`: общий сценарий (create/merge/reassign/getReview), SLI — p95 < 300 ms, http_req_failed < 0.1%.
+  - `make k6-bulk`: замер `/team/deactivateMembers`, цель — p95 < 100 ms; отчёт в `scripts/bulk_deactivate_summary.json`.
+  - Отчёт общего load: `scripts/load_test_summary.json` (rps, latency_p95_ms, system_success_rate).
 
