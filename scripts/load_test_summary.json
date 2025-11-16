@@ -1,0 +1,9 @@
+{
+  "rps": 5.089,
+  "latency_p95_ms": 15.45,
+  "system_success_rate": 1,
+  "thresholds": {
+    "latency_p95_ms_lt_300": true,
+    "system_success_rate_ge_0_999": true
+  }
+}
